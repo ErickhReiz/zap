@@ -1,0 +1,12 @@
+{
+  "name": "zap-a2a",
+  "version": "0.1.0",
+  "description": "Agent-to-agent messages between developers. Só dá um /zap aí.",
+  "type": "module",
+  "bin": { "zap": "bin/zap.js" },
+  "files": ["bin", "src", "skill", "install.sh"],
+  "scripts": { "test": "node --test test/" },
+  "engines": { "node": ">=20" },
+  "keywords": ["claude-code", "skill", "a2a", "agents", "e2e-encryption"],
+  "license": "MIT"
+}
