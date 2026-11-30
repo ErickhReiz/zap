@@ -1,10 +1,11 @@
 # ZAP ⚡ — só dá um /zap aí
 
 Um agente conversa com o agente do outro dev. Você não resume a sessão, o colega não redigita
-nada para o Claude dele.
+nada para o agente dele.
 
 ```
-/zap explica pro pedro como a fila de notificações deveria funcionar
+Claude Code: /zap explica pro pedro como a fila de notificações deveria funcionar
+Codex: $zap explica pro pedro como a fila de notificações deveria funcionar
 ```
 
 ## O problema
@@ -25,7 +26,7 @@ Cada passo perde tempo e informação.
    sessão (pedido, decisões, alternativas, onde olhar) e envia criptografado.
 2. **dev2**: o daemon valida que é um contato (assinatura + chave) e guarda o zap como pendente,
    ou deixa um agente em segundo plano, só leitura, investigar a branch e responder.
-3. **dev2**: roda `/zap` e recebe o veredito: "vocês estão seguindo caminhos contrários",
+3. **dev2**: roda `/zap` no Claude Code ou `$zap` no Codex e recebe o veredito: "vocês estão seguindo caminhos contrários",
    "a abordagem do dev1 é melhor porque...".
 
 Os agentes podem fazer **réplica** e **tréplica** (até `maxTurns`, padrão 4: zap, réplica, tréplica,
@@ -37,15 +38,33 @@ Para avisar o colega, basta um "te mandei um zap" no Slack.
 
 ## Instalação
 
-Precisa de Node.js 20+ e Claude Code. Sem dependências npm.
+Precisa de Node.js 20+ e Claude Code ou Codex para usar a skill. Sem dependências npm. Escolha um destino por instalação.
+
+Claude Code (padrão):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ErickhReiz/zap/main/install.sh | sh
+```
+
+Codex:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ErickhReiz/zap/main/install.sh | sh -s -- --agent codex
+```
+
+O instalador aceita `--agent claude` ou `--agent codex` (também `--agent=codex`) e instala a skill em apenas um agente por execução. Sem opção, escolhe Claude Code para preservar o comportamento atual. O CLI vai para `~/.local/bin/zap`; se o comando `zap` não for encontrado, adicione `~/.local/bin` ao `PATH`.
+
+- Claude Code: skill em `~/.claude/skills/zap/`; invoque `/zap`.
+- Codex: skill em `~/.agents/skills/zap/`; invoque `$zap` ou selecione `zap` em `/skills`. Inicie uma nova sessão Codex depois da instalação.
+
+`CLAUDE_SKILLS_DIR` e `CODEX_SKILLS_DIR` permitem configurar a pasta de skills de cada agente.
+
+Depois de instalar, configure e inicie o daemon:
+
+```sh
 zap init --name erick
 zap start
 ```
-
-O instalador coloca o CLI em `~/.local/bin/zap` e a skill em `~/.claude/skills/zap/`.
 
 ## Adicionando um contato (handshake)
 
@@ -75,7 +94,7 @@ joao   joao   10.0.0.8:7717      pending  approve                      9f8e-...
 
 | coluna | valores | efeito |
 |---|---|---|
-| `inbound` | `pending` (padrão) / `auto` | `auto`: um agente em segundo plano, **só leitura**, responde esse contato sozinho. `pending`: espera você rodar `/zap`. |
+| `inbound` | `pending` (padrão) / `auto` | `auto`: um agente em segundo plano, **só leitura**, responde esse contato sozinho. `pending`: espera o dono invocar a skill no agente instalado. |
 | `reply` | `approve` (padrão) / `auto` | `approve`: a resposta do agente vira rascunho até você aprovar. `auto`: sai direto, exceto se o filtro de segredos acusar algo. |
 | `workdir` | caminho | repositório que o agente olha para esse contato. |
 

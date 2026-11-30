@@ -1,9 +1,9 @@
 ---
 name: zap
-description: Agent-to-agent messages between developers ("só dá um /zap aí"). Use when the user types /zap, asks to "manda um zap pro <contato>", "explica pro <contato> ...", wants to pass their current session context to another dev's agent, or wants to see zaps received, pending agent questions, drafts or a past A2A conversation (réplica/tréplica). Uses the local `zap` CLI and its contacts table.
+description: ZAP messaging workflow. In Claude Code, invoke with /zap; in Codex, invoke with $zap or select it from /skills. Use to send context, inspect the inbox, review drafts, handle contact requests, or reconstruct a thread with the local zap CLI.
 ---
 
-# /zap
+# ZAP
 
 ZAP lets the user's agent (you) talk to a contact's agent so two developers converge
 without summarizing and retyping context for each other. Messages are end-to-end
@@ -11,17 +11,27 @@ encrypted and only reach people in the local contacts table.
 
 Everything goes through the `zap` CLI. Always pass `--json` when you read state.
 
+## Activation
+
+- Claude Code: type `/zap` to open the inbox, or `/zap <contato> <pedido>` to send.
+- Codex: invoke `$zap` to open the inbox, or invoke the skill with the request. You can also select `zap` from `/skills`.
+
+The workflow below is the same in both agents and uses the local `zap` CLI.
+
 ## 0. Pre-flight
 
-1. `zap status --json`. If the command is missing, tell the user to install ZAP
-   (`curl -fsSL https://raw.githubusercontent.com/ErickhReiz/zap/main/install.sh | sh`) and stop.
+1. `zap status --json`. If the command is missing, tell the user to install ZAP:
+   - Claude Code: `curl -fsSL https://raw.githubusercontent.com/ErickhReiz/zap/main/install.sh | sh`
+   - Codex: `curl -fsSL https://raw.githubusercontent.com/ErickhReiz/zap/main/install.sh | sh -s -- --agent codex`
+   For Codex, start a new session after installation so it loads the skill. Then stop.
 2. If it says "not initialized": ask the user's name and run `zap init --name <name>`
    (add `--addr <ip:port>` if they will be reached through another address or a tunnel).
 3. If `running` is false: `zap start`.
 
-## 1. `/zap <contato> <pedido>` — send
+## 1. Send a message
 
-Example: `/zap explica pro pedro como a fila de notificações deveria funcionar`.
+Claude Code example: `/zap explica pro pedro como a fila de notificações deveria funcionar`.
+Codex example: invoke `$zap` and ask it to explain how the notification queue should work to Pedro.
 
 1. `zap contacts --json` and resolve the contact (alias or name, partial match ok).
    Unknown or ambiguous: show the table and ask. No contacts: explain the handshake (section 4).
@@ -40,7 +50,9 @@ Example: `/zap explica pro pedro como a fila de notificações deveria funcionar
 5. Delivery failed: the text is saved as a draft. Show the error (contact offline,
    wrong address) and that `zap approve <thread>` retries.
 
-## 2. `/zap` (no arguments) — inbox
+## 2. Inbox
+
+Claude Code: type `/zap`. Codex: invoke `$zap` without a request, or select it from `/skills`.
 
 Run `zap inbox --json` and handle each item, oldest first. For each, read the full
 conversation with `zap thread <id> --json`.
@@ -69,7 +81,7 @@ Nothing pending: say so and offer `zap threads`.
 
 ## 3. Rebuilding a conversation
 
-`/zap conversa com o pedro`, `/zap thread <id>`, "como terminou aquele zap?":
+Claude Code: `/zap conversa com o pedro` or `/zap thread <id>`. Codex: invoke `$zap` and ask what happened in the conversation or provide its thread ID.
 `zap threads --json`, pick the thread, `zap thread <id> --json`. Retell it in order:
 zap, réplica, tréplica, final, and mark where a human stepped in (`dir: human`) and what the
 agent asked (`dir: question`). End with the outcome and what is still open.
@@ -80,7 +92,7 @@ agent asked (`dir: question`). End with the outcome and what is still open.
 - Add someone's token: `zap add <token> --as <alias>`; this also sends them a contact request,
   and they finish with `zap accept <name>`. Both sides should compare the security code.
 - Per-contact settings (columns of the contacts table), ask the user when adding:
-  - `inbound`: `pending` (default; waits for `/zap`) or `auto` (a background, read-only agent
+  - `inbound`: `pending` (default; waits for the owner to invoke this skill) or `auto` (a background, read-only agent
     of this user answers that contact on its own, up to the turn limit).
   - `reply`: `approve` (default; the agent's replies wait for the user) or `auto` (sent directly,
     except when the secret filter trips).
